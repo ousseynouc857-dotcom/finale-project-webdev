@@ -3,7 +3,6 @@ import { apiFetch, refresh, setAccessToken } from "./api.js";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
-import Admin from "./pages/Admin.jsx";
 
 export default function App() {
   // The logged-in user (null = visitor) and which page is shown.
@@ -43,7 +42,6 @@ export default function App() {
         <nav aria-label="Main navigation">
           <button onClick={() => setPage("home")}>Rooms</button>
           {user && <button onClick={() => setPage("bookings")}>My bookings</button>}
-          {user?.role === "admin" && <button onClick={() => setPage("admin")}>Admin</button>}
           {user ? (
             <>
               <span className="hello">Hi, {user.name}</span>
@@ -60,7 +58,6 @@ export default function App() {
         {!checking && page === "home" && <Home user={user} onNeedLogin={() => setPage("login")} />}
         {!checking && page === "login" && <Login onLogin={handleLogin} />}
         {!checking && page === "bookings" && user && <MyBookings />}
-        {!checking && page === "admin" && user?.role === "admin" && <Admin />}
       </main>
 
       <footer className="site-footer">

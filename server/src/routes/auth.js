@@ -1,4 +1,4 @@
-// Authentication (who are you?) and authorization (what may you do?) — Lecture 12.
+// Authentication (who are you?) — Lecture 12.
 import crypto from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
@@ -15,12 +15,12 @@ export const authRouter = Router();
 
 // Send only what the client needs: never passwordHash.
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+  return { id: user.id, name: user.name, email: user.email };
 }
 
 // Access token (JWT, 15 min) in the JSON body + refresh token (random, 7 days) in an httpOnly cookie.
 async function issueTokens(res, user) {
-  const accessToken = jwt.sign({ sub: String(user.id), role: user.role }, JWT_SECRET, { expiresIn: "15m" });
+  const accessToken = jwt.sign({ sub: String(user.id) }, JWT_SECRET, { expiresIn: "15m" });
 
   const refreshToken = crypto.randomBytes(32).toString("hex");
   await db.insert(refreshTokens).values({ token: refreshToken, userId: user.id, expiresAt: Date.now() + REFRESH_MS });
@@ -45,21 +45,11 @@ export function requireAuth(req, res, next) {
   }
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    req.user = { id: Number(payload.sub), role: payload.role };
+    req.user = { id: Number(payload.sub) };
     next();
   } catch {
     return sendError(res, 401, "INVALID_TOKEN", "Token is invalid or expired.");
   }
-}
-
-// What may you do? Use after requireAuth. Failure → 403.
-export function requireRole(role) {
-  return (req, res, next) => {
-    if (req.user.role !== role) {
-      return sendError(res, 403, "FORBIDDEN", "You are not allowed to do this.");
-    }
-    next();
-  };
 }
 
 // ---------- Routes ----------
@@ -79,7 +69,7 @@ authRouter.post("/register", async (req, res) => {
   const passwordHash = await bcrypt.hash(body.password, 12);
   try {
     const [user] = await db.insert(users)
-      .values({ name: body.name.trim(), email, passwordHash, role: "guest" })
+      .values({ name: body.name.trim(), email, passwordHash })
       .returning();
     const token = await issueTokens(res, user);
     return res.status(201).json({ token, user: publicUser(user) });

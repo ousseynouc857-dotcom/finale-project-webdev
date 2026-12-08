@@ -5,7 +5,6 @@ CREATE TABLE `bookings` (
 	`check_in` text NOT NULL,
 	`check_out` text NOT NULL,
 	`guests` integer NOT NULL,
-	`status` text DEFAULT 'pending' NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`room_id`) REFERENCES `rooms`(`id`) ON UPDATE no action ON DELETE cascade
 );
@@ -22,15 +21,14 @@ CREATE TABLE `rooms` (
 	`name` text NOT NULL,
 	`description` text NOT NULL,
 	`price` integer NOT NULL,
-	`image` text DEFAULT 'shared-room.jpg' NOT NULL
+	`image` text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE `users` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`name` text NOT NULL,
 	`email` text NOT NULL,
-	`password_hash` text NOT NULL,
-	`role` text DEFAULT 'guest' NOT NULL
+	`password_hash` text NOT NULL
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);

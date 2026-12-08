@@ -1,15 +1,14 @@
-// Bookings: a logged-in guest books a room and sees their own bookings.
-// An admin sees every booking and confirms or cancels it.
+// Bookings: a logged-in user books a room, sees their own bookings and cancels them.
 import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { bookings, rooms, users } from "../db/schema.js";
+import { bookings, rooms } from "../db/schema.js";
 import { sendError } from "../utils.js";
-import { requireAuth, requireRole } from "./auth.js";
+import { requireAuth } from "./auth.js";
 
 export const bookingsRouter = Router();
 
-// Every booking route needs a logged-in user.
+// Authentication: every booking route needs a logged-in user (401 otherwise).
 bookingsRouter.use(requireAuth);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,26 +25,19 @@ function validateBooking(body) {
   return errors;
 }
 
-// GET /api/bookings → 200. Admin: all bookings. Guest: only their own.
+// GET /api/bookings → 200. Only the bookings of the logged-in user.
 bookingsRouter.get("/", async (req, res) => {
-  const query = db
+  const result = await db
     .select({
       id: bookings.id,
       checkIn: bookings.checkIn,
       checkOut: bookings.checkOut,
       guests: bookings.guests,
-      status: bookings.status,
       roomName: rooms.name,
-      guestName: users.name,
-      guestEmail: users.email,
     })
     .from(bookings)
     .innerJoin(rooms, eq(bookings.roomId, rooms.id))
-    .innerJoin(users, eq(bookings.userId, users.id));
-
-  const result = req.user.role === "admin"
-    ? await query
-    : await query.where(eq(bookings.userId, req.user.id));
+    .where(eq(bookings.userId, req.user.id));
   res.json(result);
 });
 
@@ -59,7 +51,7 @@ bookingsRouter.post("/", async (req, res) => {
   const [room] = await db.select().from(rooms).where(eq(rooms.id, body.roomId));
   if (!room) return sendError(res, 404, "NOT_FOUND", "This room does not exist.");
 
-  // The server decides userId and status: the client only sends what it may control.
+  // The server decides userId: the client only sends what it may control.
   const [booking] = await db.insert(bookings).values({
     userId: req.user.id,
     roomId: room.id,
@@ -70,25 +62,13 @@ bookingsRouter.post("/", async (req, res) => {
   res.status(201).location(`/api/bookings/${booking.id}`).json(booking);
 });
 
-// PATCH /api/bookings/:id → 200, 403, 404, 422 (admins only: confirm or cancel)
-bookingsRouter.patch("/:id", requireRole("admin"), async (req, res) => {
-  const status = req.body?.status;
-  if (!["pending", "confirmed", "cancelled"].includes(status)) {
-    return sendError(res, 422, "VALIDATION_ERROR", "Status must be pending, confirmed or cancelled.");
-  }
-  const [updated] = await db.update(bookings).set({ status })
-    .where(eq(bookings.id, Number(req.params.id))).returning();
-  if (!updated) return sendError(res, 404, "NOT_FOUND", "No such booking.");
-  res.json(updated);
-});
-
-// DELETE /api/bookings/:id → 204, 403, 404. The owner or an admin (ownership check, Lecture 12).
+// DELETE /api/bookings/:id → 204, 401, 403, 404
+// Authorization: you may only cancel YOUR OWN booking (ownership check, Lecture 12 section 28).
 bookingsRouter.delete("/:id", async (req, res) => {
   const [booking] = await db.select().from(bookings).where(eq(bookings.id, Number(req.params.id)));
   if (!booking) return sendError(res, 404, "NOT_FOUND", "No such booking.");
 
-  const isOwner = booking.userId === req.user.id;
-  if (!isOwner && req.user.role !== "admin") {
+  if (booking.userId !== req.user.id) {
     return sendError(res, 403, "FORBIDDEN", "This is not your booking.");
   }
   await db.delete(bookings).where(eq(bookings.id, booking.id));

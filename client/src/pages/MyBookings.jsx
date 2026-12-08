@@ -38,7 +38,6 @@ export default function MyBookings() {
           <li key={b.id}>
             <div>
               <strong>{b.roomName}</strong> · {b.checkIn} → {b.checkOut} · {b.guests} guest(s)
-              <span className={`status ${b.status}`}>{b.status}</span>
             </div>
             <button className="link" onClick={() => handleCancel(b.id)}>Cancel</button>
           </li>

@@ -46,7 +46,7 @@ export default function Home({ user, onNeedLogin }) {
         <div className="section-heading">
           <p className="eyebrow">Stay your way</p>
           <h2>Room options</h2>
-          <p>{user ? "Choose a room and send a booking request." : "Log in to book a room."}</p>
+          <p>{user ? "Choose a room and your dates." : "Log in to book a room."}</p>
         </div>
 
         {loading && <p>Loading rooms... (the free server can take up to a minute to wake up)</p>}
@@ -127,7 +127,7 @@ function BookingForm({ room, onClose }) {
     }
     setForm(EMPTY_FORM);
     setErrors({});
-    setMessage("Booking request sent! See it in My bookings.");
+    setMessage("Room booked! See it in My bookings.");
   }
 
   return (
@@ -150,7 +150,7 @@ function BookingForm({ room, onClose }) {
       </label>
       {message && <p role="alert">{message}</p>}
       <div className="row">
-        <button className="button" type="submit" disabled={saving}>{saving ? "Sending..." : "Send request"}</button>
+        <button className="button" type="submit" disabled={saving}>{saving ? "Sending..." : "Book now"}</button>
         <button className="link" type="button" onClick={onClose}>Close</button>
       </div>
     </form>

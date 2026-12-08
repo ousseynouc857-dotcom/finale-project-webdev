@@ -6,7 +6,6 @@ export const users = sqliteTable("users", {
   name: text().notNull(),
   email: text().notNull().unique(),
   passwordHash: text("password_hash").notNull(), // never the password itself (Lecture 12)
-  role: text().notNull().default("guest"),       // "guest" or "admin"
 });
 
 export const rooms = sqliteTable("rooms", {
@@ -14,7 +13,7 @@ export const rooms = sqliteTable("rooms", {
   name: text().notNull(),
   description: text().notNull(),
   price: integer().notNull(),                    // FCFA per night
-  image: text().notNull().default("shared-room.jpg"),
+  image: text().notNull(),
 });
 
 export const bookings = sqliteTable("bookings", {
@@ -24,7 +23,6 @@ export const bookings = sqliteTable("bookings", {
   checkIn: text("check_in").notNull(),           // "2026-12-20"
   checkOut: text("check_out").notNull(),
   guests: integer().notNull(),
-  status: text().notNull().default("pending"),   // "pending", "confirmed" or "cancelled"
 });
 
 // Refresh tokens are stored on the server so logout really logs out (Lecture 12, section 22).
