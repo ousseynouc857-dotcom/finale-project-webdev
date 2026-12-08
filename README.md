@@ -5,12 +5,12 @@ Visitors see the rooms, guests create an account and send booking requests, and 
 
 | Part | Technology | Hosted on |
 |---|---|---|
-| Frontend | React 19 + Vite | Netlify |
-| Backend | Node.js + Express 5 (REST API) | Render |
+| Frontend | React 19 + Vite | Render (Static Site) |
+| Backend | Node.js + Express 5 (REST API) | Render (Web Service) |
 | Database | SQLite (libSQL) through the **Drizzle ORM** | Turso (online), a local file (on your computer) |
 | Auth | bcrypt passwords, JWT access token + refresh token cookie, roles | — |
 
-**Live app:** `https://YOUR-SITE.netlify.app` · **API:** `https://YOUR-API.onrender.com/api/health`
+**Live app:** `https://oc19-lounge.onrender.com` · **API:** `https://oc19-lounge-api.onrender.com/api/health`
 
 ---
 
@@ -27,11 +27,11 @@ Visitors see the rooms, guests create an account and send booking requests, and 
 ## How it works
 
 ```
-React (Netlify)  ──HTTP + JSON──►  Express API (Render)  ──Drizzle ORM──►  Database (Turso)
+React (Render static site)  ──HTTP + JSON──►  Express API (Render web service)  ──Drizzle ORM──►  Database (Turso)
 ```
 
 1. **React asks.** Every request goes through `client/src/api.js` (`apiFetch`).
-2. **Netlify forwards** every `/api/...` request to Render (`client/netlify.toml`). On your computer, Vite does the same job (`client/vite.config.js`).
+2. **The Render static site forwards** every `/api/...` request to the API (the rewrite in `render.yaml`). On your computer, Vite does the same job (`client/vite.config.js`).
 3. **Express checks and acts.** Middleware logs the request, parses JSON, then checks who you are (`requireAuth`) and what you may do (`requireRole`). The route validates the data and answers with the right status code.
 4. **Drizzle talks to the database.** The tables are described once in `server/src/db/schema.js`. Drizzle writes the SQL, always with placeholders, so there is no SQL injection.
 
@@ -89,8 +89,8 @@ Unknown endpoint → `404`. Broken JSON → `400`. Unexpected error → `500` (d
 
 ```
 oc19-lounge-app/
-├── client/                    React frontend (Netlify)
-│   ├── netlify.toml           build settings + forwards /api to Render
+├── render.yaml                Render Blueprint: creates the API and the static site
+├── client/                    React frontend (Render static site)
 │   ├── vite.config.js         forwards /api to localhost:3000 in development
 │   ├── public/images/         room photos
 │   └── src/
@@ -103,7 +103,7 @@ oc19-lounge-app/
 │           ├── Login.jsx      log in / create account
 │           ├── MyBookings.jsx a guest's bookings
 │           └── Admin.jsx      all bookings + manage rooms
-└── server/                    Express API (Render)
+└── server/                    Express API (Render web service)
     ├── drizzle.config.js      where drizzle-kit finds the schema
     ├── drizzle/               generated migrations (committed to Git)
     ├── .env.example           the settings to copy into .env
@@ -184,37 +184,31 @@ Render's free disk is erased on every restart, so the database must live somewhe
 2. Copy its URL (`libsql://oc19-yourname.turso.io`).
 3. Create a token for it and copy that too.
 
-### Step 2: Backend on Render (free)
+### Step 2: Frontend AND backend on Render (free)
 
-1. On https://render.com: **New → Web Service** → connect your GitHub repository.
-2. Settings:
-   - **Root Directory:** `server`
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Instance Type:** Free
-3. **Environment variables:**
+The file `render.yaml` (a Render **Blueprint**) describes both services, so Render creates them together:
+
+| Service | Render type | Folder | What it runs |
+|---|---|---|---|
+| `oc19-lounge-api` | Web Service (Node, free) | `server/` | `npm install`, then `npm start` |
+| `oc19-lounge` | Static Site (free) | `client/` | `npm install && npm run build`, publishes `dist/` |
+
+1. On https://render.com: **New → Blueprint** → connect your GitHub repository. Render reads `render.yaml`.
+2. Render asks for the secret values (`JWT_SECRET` is generated for you):
 
 | Key | Value |
 |---|---|
-| `NODE_ENV` | `production` |
-| `JWT_SECRET` | a long random string (see above) |
 | `DATABASE_URL` | your Turso URL `libsql://...` |
 | `DATABASE_AUTH_TOKEN` | your Turso token |
 | `ADMIN_EMAIL` | the admin's email |
 | `ADMIN_PASSWORD` | a strong admin password |
-| `CLIENT_ORIGIN` | your Netlify URL (add it after Step 3) |
+| `CLIENT_ORIGIN` | the frontend URL: `https://oc19-lounge.onrender.com` |
 
-4. Deploy. Check `https://YOUR-API.onrender.com/api/health`, which should show `{"status":"ok"}`.
-
-### Step 3: Frontend on Netlify (free)
-
-1. In `client/netlify.toml`, replace `https://oc19-lounge-api.onrender.com` with **your** Render URL. Commit and push.
-2. On https://netlify.com: **Add new site → Import an existing project** → pick the repository.
-3. Settings:
-   - **Base directory:** `client`
-   - **Build command:** `npm run build`
-   - **Publish directory:** `client/dist`
-4. Deploy. Copy the Netlify URL into the `CLIENT_ORIGIN` variable on Render.
+3. Click **Apply**. Wait until both services show **Live**.
+4. Check the addresses Render gave you on each service's page:
+   - API: `https://oc19-lounge-api.onrender.com/api/health` should show `{"status":"ok"}`.
+   - If Render added letters to a name (because it was taken), put the real API URL in the `routes` rewrite of `render.yaml` and the real frontend URL in `CLIENT_ORIGIN`. Commit and push: Render redeploys on its own.
+5. Open the frontend URL. The static site forwards every `/api/...` request to the API (the rewrite in `render.yaml`), so the browser only talks to one site.
 
 > **Note:** Render's free server goes to sleep after 15 minutes without traffic. The first visit after that can take up to a minute while it wakes up. If the rooms don't load, wait and refresh.
 
@@ -230,4 +224,4 @@ Render's free disk is erased on every restart, so the database must live somewhe
 - [x] Permissions checked on the server (`requireAuth`, `requireRole`, ownership check)
 - [x] Data validated in React **and** again on the server
 - [x] CORS allows one exact origin with `credentials: true`, never `*`
-- [x] HTTPS online (Netlify and Render give it for free)
+- [x] HTTPS online (Render gives it for free)

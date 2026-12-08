@@ -1,0 +1,42 @@
+# Render Blueprint: creates BOTH parts of the app on Render in one go.
+# Render → New → Blueprint → pick this repository.
+services:
+  # Backend: the Express API (Node web service)
+  - type: web
+    name: oc19-lounge-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true        # Render creates a long random secret
+      - key: DATABASE_URL          # your Turso URL: libsql://...
+        sync: false
+      - key: DATABASE_AUTH_TOKEN   # your Turso token
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CLIENT_ORIGIN         # the frontend URL, e.g. https://oc19-lounge.onrender.com
+        sync: false
+
+  # Frontend: the React app (static site)
+  - type: web
+    name: oc19-lounge
+    runtime: static
+    rootDir: client
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      # Forward every /api/... request to the API, so the browser only talks to one site
+      # and the refresh-token cookie is a normal first-party cookie.
+      # >>> If your API URL is different, change it here. <<<
+      - type: rewrite
+        source: /api/*
+        destination: https://oc19-lounge-api.onrender.com/api/*
