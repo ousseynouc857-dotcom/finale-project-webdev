@@ -10,7 +10,7 @@ Visitors see the rooms. Users create an account, book a room, and see or cancel 
 | Database | **MySQL** through the **Drizzle ORM** | TiDB Cloud (online, MySQL-compatible), your own MySQL server (on your computer) |
 | Auth | bcrypt passwords, JWT access token + refresh token cookie, ownership checks | — |
 
-**Not deployed yet.** Planned addresses: `https://oc19-lounge.onrender.com` (app) and `https://oc19-lounge-api.onrender.com/api/health` (API). See "Deploy it on the web" below.
+**Live app:** https://oc19-lounge.onrender.com · **API health check:** https://oc19-lounge-api.onrender.com/api/health
 
 ---
 
