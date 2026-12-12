@@ -10,7 +10,7 @@ Visitors see the rooms. Users create an account, book a room, and see or cancel 
 | Database | SQLite (libSQL) through the **Drizzle ORM** | Turso (online), a local file (on your computer) |
 | Auth | bcrypt passwords, JWT access token + refresh token cookie, ownership checks | — |
 
-**Live app:** `https://oc19-lounge.onrender.com` · **API:** `https://oc19-lounge-api.onrender.com/api/health`
+**Not deployed yet.** Planned addresses: `https://oc19-lounge.onrender.com` (app) and `https://oc19-lounge-api.onrender.com/api/health` (API). See "Deploy it on the web" below.
 
 ---
 
@@ -31,7 +31,7 @@ React (Render static site)  ──HTTP + JSON──►  Express API (Render web 
 
 1. **React asks.** Every request goes through `client/src/api.js` (`apiFetch`).
 2. **The Render static site forwards** every `/api/...` request to the API (the rewrite in `render.yaml`). On your computer, Vite does the same job (`client/vite.config.js`).
-3. **Express checks and acts.** Middleware logs the request, parses JSON, then checks who you are (`requireAuth`). The route checks what you may do (only your own bookings). The route validates the data and answers with the right status code.
+3. **Express checks and acts.** Middleware allows the React site (CORS), parses JSON and cookies, then checks who you are (`requireAuth`). The route checks what you may do (only your own bookings). The route validates the data and answers with the right status code.
 4. **Drizzle talks to the database.** The tables are described once in `server/src/db/schema.js`. Drizzle writes the SQL, always with placeholders, so there is no SQL injection.
 
 ### Authentication (who are you?) and authorization (what may you do?)
@@ -71,9 +71,7 @@ Every error has the same shape: `{ "error": { "code": "...", "message": "...", "
 | POST | `/api/auth/login` | Anyone | 200, 401 |
 | POST | `/api/auth/refresh` | Refresh cookie | 200, 401 |
 | POST | `/api/auth/logout` | Anyone | 204 |
-| GET | `/api/auth/me` | Logged in | 200, 401 |
 | GET | `/api/rooms` | Anyone | 200 |
-| GET | `/api/rooms/:id` | Anyone | 200, 404 |
 | GET | `/api/bookings` | Logged in (only your own) | 200, 401 |
 | POST | `/api/bookings` | Logged in | 201, 401, 404, 422 |
 | DELETE | `/api/bookings/:id` | The booking's owner | 204, 401, 403, 404 |
@@ -96,7 +94,7 @@ oc19-lounge-app/
 │       ├── api.js             apiFetch, refresh, readError
 │       ├── styles.css
 │       └── pages/
-│           ├── Home.jsx       hero, rooms, booking form, about, contact
+│           ├── Home.jsx       hero, rooms, booking form
 │           ├── Login.jsx      log in / create account
 │           └── MyBookings.jsx the user's bookings
 └── server/                    Express API (Render web service)
@@ -111,7 +109,7 @@ oc19-lounge-app/
         │   ├── index.js       database connection
         │   └── seed.js        starting rooms
         └── routes/
-            ├── auth.js        register, login, refresh, logout, me, requireAuth
+            ├── auth.js        register, login, refresh, logout, requireAuth
             ├── rooms.js       room routes
             └── bookings.js    booking routes
 ```

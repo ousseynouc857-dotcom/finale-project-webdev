@@ -73,22 +73,6 @@ export default function Home({ user, onNeedLogin }) {
           ))}
         </div>
       </section>
-
-      <section className="about-section" id="about">
-        <div className="section-shell">
-          <p className="eyebrow">About OC19 LOUNGE</p>
-          <h2>A place to land and feel at home.</h2>
-          <p>Pause, recharge and connect with fellow travelers before or after exploring Dakar.</p>
-        </div>
-      </section>
-
-      <section className="section-shell contact-section" id="contact">
-        <p className="eyebrow">Get in touch</p>
-        <h2>Ask us about your stay.</h2>
-        <p><a href="mailto:ocisse@mydaust.org">ocisse@mydaust.org</a></p>
-        <p><a href="tel:+221776193992">+221 77 619 39 92</a></p>
-        <p>Dakar, Senegal</p>
-      </section>
     </>
   );
 }

@@ -118,10 +118,3 @@ authRouter.post("/logout", async (req, res) => {
   res.clearCookie("refreshToken", { path: "/api/auth" });
   res.status(204).end();
 });
-
-// GET /api/auth/me → 200, 401
-authRouter.get("/me", requireAuth, async (req, res) => {
-  const [user] = await db.select().from(users).where(eq(users.id, req.user.id));
-  if (!user) return sendError(res, 401, "UNAUTHENTICATED", "Please log in.");
-  res.json(publicUser(user));
-});
