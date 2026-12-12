@@ -58,8 +58,8 @@ export function requireAuth(req, res, next) {
 authRouter.post("/register", async (req, res) => {
   const body = req.body ?? {};
   const errors = {};
-  if (typeof body.name !== "string" || body.name.trim() === "") errors.name = "Your name is required.";
-  if (typeof body.email !== "string" || !body.email.includes("@")) errors.email = "A valid email is required.";
+  if (typeof body.name !== "string" || body.name.trim() === "" || body.name.trim().length > 100) errors.name = "Your name is required (100 characters max).";
+  if (typeof body.email !== "string" || !body.email.includes("@") || body.email.trim().length > 255) errors.email = "A valid email is required.";
   if (typeof body.password !== "string" || body.password.length < 8) errors.password = "Password must have 8+ characters.";
   if (Object.keys(errors).length > 0) {
     return sendError(res, 422, "VALIDATION_ERROR", "Please correct the highlighted fields.", errors);
@@ -68,15 +68,16 @@ authRouter.post("/register", async (req, res) => {
   const email = body.email.trim().toLowerCase();
   const passwordHash = await bcrypt.hash(body.password, 12);
   try {
-    const [user] = await db.insert(users)
-      .values({ name: body.name.trim(), email, passwordHash })
-      .returning();
+    // MySQL has no RETURNING: $returningId() gives back the new id.
+    const values = { name: body.name.trim(), email, passwordHash };
+    const [{ id }] = await db.insert(users).values(values).$returningId();
+    const user = { id, ...values };
     const token = await issueTokens(res, user);
     return res.status(201).json({ token, user: publicUser(user) });
   } catch (err) {
     // The UNIQUE constraint refuses a second account with the same email (Lecture 11).
     // Drizzle wraps the database error, so the code is in err.cause.
-    if (err.cause?.extendedCode === "SQLITE_CONSTRAINT_UNIQUE") {
+    if (err.cause?.code === "ER_DUP_ENTRY") {
       return sendError(res, 409, "EMAIL_TAKEN", "This email is already registered.");
     }
     throw err;
@@ -101,8 +102,10 @@ authRouter.post("/refresh", async (req, res) => {
   const oldToken = req.cookies.refreshToken;
   if (!oldToken) return sendError(res, 401, "INVALID_REFRESH", "Please log in again.");
 
-  const [entry] = await db.delete(refreshTokens).where(eq(refreshTokens.token, oldToken)).returning();
-  const [user] = entry ? await db.select().from(users).where(eq(users.id, entry.userId)) : [];
+  const [entry] = await db.select().from(refreshTokens).where(eq(refreshTokens.token, oldToken));
+  // Only the request that really deletes the row may use it.
+  const [deleted] = await db.delete(refreshTokens).where(eq(refreshTokens.token, oldToken));
+  const [user] = entry && deleted.affectedRows === 1 ? await db.select().from(users).where(eq(users.id, entry.userId)) : [];
   if (!user || entry.expiresAt < Date.now()) {
     return sendError(res, 401, "INVALID_REFRESH", "Please log in again.");
   }

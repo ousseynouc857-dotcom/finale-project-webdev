@@ -7,7 +7,7 @@ Visitors see the rooms. Users create an account, book a room, and see or cancel 
 |---|---|---|
 | Frontend | React 19 + Vite | Render (Static Site) |
 | Backend | Node.js + Express 5 (REST API) | Render (Web Service) |
-| Database | SQLite (libSQL) through the **Drizzle ORM** | Turso (online), a local file (on your computer) |
+| Database | **MySQL** through the **Drizzle ORM** | TiDB Cloud (online, MySQL-compatible), your own MySQL server (on your computer) |
 | Auth | bcrypt passwords, JWT access token + refresh token cookie, ownership checks | — |
 
 **Not deployed yet.** Planned addresses: `https://oc19-lounge.onrender.com` (app) and `https://oc19-lounge-api.onrender.com/api/health` (API). See "Deploy it on the web" below.
@@ -26,7 +26,7 @@ Visitors see the rooms. Users create an account, book a room, and see or cancel 
 ## How it works
 
 ```
-React (Render static site)  ──HTTP + JSON──►  Express API (Render web service)  ──Drizzle ORM──►  Database (Turso)
+React (Render static site)  ──HTTP + JSON──►  Express API (Render web service)  ──Drizzle ORM──►  Database (MySQL)
 ```
 
 1. **React asks.** Every request goes through `client/src/api.js` (`apiFetch`).
@@ -120,7 +120,20 @@ oc19-lounge-app/
 
 You need **Node.js 20.6 or newer**.
 
-**1. Backend** (terminal 1):
+**1. Database:** start MySQL and create the database (macOS with Homebrew):
+
+```bash
+brew services start mysql
+```
+
+```bash
+mysql -u root -e "CREATE DATABASE oc19_lounge"
+```
+
+If your `root` user has a password, add `-p` to that command and write the password in `DATABASE_URL`:
+`mysql://root:PASSWORD@127.0.0.1:3306/oc19_lounge`
+
+**2. Backend** (terminal 1):
 
 ```bash
 cd server
@@ -140,7 +153,7 @@ Then start the API at http://localhost:3000:
 npm run dev
 ```
 
-**2. Frontend** (terminal 2):
+**3. Frontend** (terminal 2):
 
 ```bash
 cd client
@@ -170,13 +183,14 @@ git remote add origin https://github.com/YOUR-USERNAME/oc19-lounge-app.git
 git push -u origin main
 ```
 
-### Step 1: Database on Turso (free)
+### Step 1: Online database on TiDB Cloud (free)
 
-Render's free disk is erased on every restart, so the database must live somewhere else.
+Render has no managed MySQL, so the database is hosted on **TiDB Cloud Starter**, which speaks the MySQL protocol.
 
-1. Sign up at https://turso.tech and create a database (for example `oc19`).
-2. Copy its URL (`libsql://oc19-yourname.turso.io`).
-3. Create a token for it and copy that too.
+1. Sign up at https://tidbcloud.com and create a free **Starter** instance.
+2. In its SQL editor, run `CREATE DATABASE oc19_lounge;`
+3. Click **Connect**, generate a password, and note the host, port (4000), user and password.
+4. Build the URL: `mysql://USER:PASSWORD@HOST:4000/oc19_lounge`
 
 ### Step 2: Frontend AND backend on Render (free)
 
@@ -192,8 +206,7 @@ The file `render.yaml` (a Render **Blueprint**) describes both services, so Rend
 
 | Key | Value |
 |---|---|
-| `DATABASE_URL` | your Turso URL `libsql://...` |
-| `DATABASE_AUTH_TOKEN` | your Turso token |
+| `DATABASE_URL` | `mysql://USER:PASSWORD@HOST:4000/oc19_lounge` |
 | `CLIENT_ORIGIN` | the frontend URL: `https://oc19-lounge.onrender.com` |
 
 3. Click **Apply**. Wait until both services show **Live**.
@@ -209,7 +222,7 @@ The file `render.yaml` (a Render **Blueprint**) describes both services, so Rend
 ## Security checklist (Lecture 12)
 
 - [x] Passwords hashed with bcrypt, never returned by the API
-- [x] Secrets (`JWT_SECRET`, database token) in `.env` / Render, never in Git
+- [x] Secrets (`JWT_SECRET`, database password) in `.env` / Render, never in Git
 - [x] Short access token (15 min) + refresh token stored on the server (real logout)
 - [x] Refresh cookie: `httpOnly`, `secure` in production, `sameSite: strict`, path `/api/auth`
 - [x] Same error message for a wrong email or a wrong password

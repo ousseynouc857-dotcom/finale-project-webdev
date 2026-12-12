@@ -2,7 +2,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import { migrate } from "drizzle-orm/libsql/migrator";
+import { migrate } from "drizzle-orm/mysql2/migrator";
 import { db } from "./db/index.js";
 import { seed } from "./db/seed.js";
 import { sendError } from "./utils.js";

@@ -52,13 +52,15 @@ bookingsRouter.post("/", async (req, res) => {
   if (!room) return sendError(res, 404, "NOT_FOUND", "This room does not exist.");
 
   // The server decides userId: the client only sends what it may control.
-  const [booking] = await db.insert(bookings).values({
+  const values = {
     userId: req.user.id,
     roomId: room.id,
     checkIn: body.checkIn,
     checkOut: body.checkOut,
     guests: body.guests,
-  }).returning();
+  };
+  const [{ id }] = await db.insert(bookings).values(values).$returningId();
+  const booking = { id, ...values };
   res.status(201).location(`/api/bookings/${booking.id}`).json(booking);
 });
 
