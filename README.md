@@ -219,7 +219,7 @@ The file `render.yaml` (a Render **Blueprint**) describes both services, so Rend
 
 ---
 
-## Security checklist (Lecture 12)
+## Security checklist 
 
 - [x] Passwords hashed with bcrypt, never returned by the API
 - [x] Secrets (`JWT_SECRET`, database password) in `.env` / Render, never in Git
